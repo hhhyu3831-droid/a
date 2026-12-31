@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>หมากฮอสไทย ออนไลน์</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #0f0f12;
+            color: #f4f4f5;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .board-wrap {
+            width: 100%;
+            max-width: 560px;
+            aspect-ratio: 1 / 1;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            background-color: #1a1a22;
+            border: 3px solid #2e2e3a;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.04);
+        }
+        .sq {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.18s ease;
+        }
+        .sq-light {
+            background-color: #262632;
+        }
+        .sq-dark {
+            background-color: #14141b;
+        }
+        .sq-selected {
+            background-color: rgba(225, 29, 72, 0.28) !important;
+            box-shadow: inset 0 0 0 2px rgba(225, 29, 72, 0.8);
+        }
+        .sq-target {
+            cursor: pointer;
+        }
+        .sq-target::after {
+            content: '';
+            position: absolute;
+            width: 30%;
+            height: 30%;
+            border-radius: 50%;
+            background-color: rgba(244, 244, 245, 0.4);
+            box-shadow: 0 0 10px rgba(244, 244, 245, 0.35);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        .sq-target:hover::after {
+            transform: scale(1.25);
+            background-color: rgba(225, 29, 72, 0.9);
+        }
+        .sq-cap::after {
+            width: 44%;
+            height: 44%;
+            background-color: transparent;
+            border: 4px solid #e11d48;
+            box-shadow: 0 0 16px rgba(225, 29, 72, 0.85);
+            animation: pulseCap 1.1s infinite;
+        }
+        @keyframes pulseCap {
+            0% { transform: scale(0.86); opacity: 0.85; }
+            50% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(0.86); opacity: 0.85; }
+        }
+        .piece {
+            width: 78%;
+            height: 78%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            z-index: 10;
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+        }
+        .piece:hover {
+            transform: translateY(-2px) scale(1.05);
+        }
+        .piece-r {
+            background: radial-gradient(circle at 32% 28%, #fb7185, #e11d48 56%, #881337 100%);
+            border: 2px solid #fda4af;
+            box-shadow: 0 6px 0 #4c0519, 0 10px 16px rgba(0, 0, 0, 0.6);
+        }
+        .piece-w {
+            background: radial-gradient(circle at 32% 28%, #ffffff, #f4f4f5 58%, #a1a1aa 100%);
+            border: 2px solid #ffffff;
+            box-shadow: 0 6px 0 #71717a, 0 10px 16px rgba(0, 0, 0, 0.6);
+        }
+        .piece-selected {
+            transform: translateY(-6px) scale(1.12) !important;
+            box-shadow: 0 12px 24px rgba(225, 29, 72, 0.5), 0 0 0 3px #f4f4f5 !important;
+            z-index: 20;
+        }
+        .piece-force {
+            animation: forceGlow 1.1s infinite alternate;
+        }
+        @keyframes forceGlow {
+            from { box-shadow: 0 0 0 2px #facc15, 0 6px 0 #4c0519, 0 8px 18px rgba(250, 204, 21, 0.45); }
+            to { box-shadow: 0 0 0 4px #e11d48, 0 6px 0 #4c0519, 0 8px 26px rgba(225, 29, 72, 0.9); }
+        }
+        .piece-w.piece-force {
+            animation: forceGlowW 1.1s infinite alternate;
+        }
+        @keyframes forceGlowW {
+            from { box-shadow: 0 0 0 2px #facc15, 0 6px 0 #71717a, 0 8px 18px rgba(250, 204, 21, 0.45); }
+            to { box-shadow: 0 0 0 4px #e11d48, 0 6px 0 #71717a, 0 8px 26px rgba(225, 29, 72, 0.9); }
+        }
+        .crown-svg {
+            width: 56%;
+            height: 56%;
+            filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+        }
+        .piece-r .crown-svg { color: #fef08a; }
+        .piece-w .crown-svg { color: #e11d48; }
+        .card {
+            background-color: #1a1a22;
+            border: 1px solid #2b2b36;
+        }
+        .btn-tap {
+            transition: transform 0.1s ease, background-color 0.2s ease, opacity 0.2s ease;
+        }
+        .btn-tap:active {
+            transform: scale(0.97) translateY(1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-5">
+
+    <header class="w-full max-w-[560px] flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#e11d48] to-[#881337] flex items-center justify-center shadow-lg border border-rose-400/30">
+                <svg class="w-6 h-6 text-[#f4f4f5]" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5m14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold leading-none text-[#f4f4f5]">หมากฮอสไทย</h1>
+                <p class="text-[11px] text-zinc-400 mt-0.5">Thai Checkers 8x8</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="btnMute" class="btn-tap p-2 rounded-xl card hover:bg-[#252530] text-zinc-200" title="เปิด/ปิดเสียง">
+                <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+                <svg id="iconSoundOff" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/></svg>
+            </button>
+            <button id="btnHome" class="btn-tap hidden px-3 py-2 rounded-xl card hover:bg-[#252530] text-xs sm:text-sm font-medium text-zinc-200">หน้าหลัก</button>
+        </div>
+    </header>
+
+    <nav id="topSwitcher" class="w-full max-w-[560px] grid grid-cols-3 gap-1.5 p-1.5 card rounded-2xl mb-3">
+        <button data-mode="bot" class="mode-tab btn-tap py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#e11d48] text-[#f4f4f5]">เล่นกับบอท</button>
+        <button data-mode="online" class="mode-tab btn-tap py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:bg-[#252530]">ออนไลน์</button>
+        <button data-mode="local" class="mode-tab btn-tap py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:bg-[#252530]">เล่นเครื่องเดียว</button>
+    </nav>
+
+    <section id="lobbyView" class="w-full max-w-[560px] card rounded-2xl p-5 sm:p-7 shadow-2xl space-y-5">
+        <div id="panelBot" class="space-y-4">
+            <div class="text-center">
+                <h2 class="text-lg sm:text-xl font-bold text-[#f4f4f5]">เล่นกับบอท (AI)</h2>
+                <p class="text-xs sm:text-sm text-zinc-400 mt-1">คุณเล่นสีแดงเดินก่อน เลือกระดับความยากแล้วเริ่มได้เลย</p>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <button data-diff="easy" class="diff-btn btn-tap py-2.5 rounded-xl border border-zinc-700 bg-[#14141b] text-sm font-medium text-zinc-200">ง่าย</button>
+                <button data-diff="medium" class="diff-btn btn-tap py-2.5 rounded-xl border border-[#e11d48] bg-[#e11d48]/20 text-sm font-semibold text-[#f4f4f5]">กลาง</button>
+                <button data-diff="hard" class="diff-btn btn-tap py-2.5 rounded-xl border border-zinc-700 bg-[#14141b] text-sm font-medium text-zinc-200">โหด</button>
+            </div>
+            <button id="btnStartBot" class="btn-tap w-full py-3.5 rounded-xl bg-[#e11d48] hover:bg-rose-500 text-[#f4f4f5] font-semibold shadow-lg shadow-rose-950/60">เริ่มเล่นกับบอท</button>
+        </div>
+
+        <div id="panelOnline" class="hidden space-y-4">
+            <div class="text-center">
+                <h2 class="text-lg sm:text-xl font-bold text-[#f4f4f5]">เล่นออนไลน์กับเพื่อน</h2>
+                <p class="text-xs sm:text-sm text-zinc-400 mt-1">ผู้สร้างห้องเล่นสีแดง (เดินก่อน) • ผู้เข้าห้องเล่นสีขาว</p>
+            </div>
+            <button id="btnCreateRoom" class="btn-tap w-full py-3.5 rounded-xl bg-[#e11d48] hover:bg-rose-500 text-[#f4f4f5] font-semibold shadow-lg shadow-rose-950/60">สร้างห้อง</button>
+            <div class="flex gap-2">
+                <input id="inputRoomCode" type="text" maxlength="5" placeholder="โค้ดห้อง 5 หลัก" class="flex-1 bg-[#14141b] border border-zinc-700 focus:border-[#e11d48] focus:outline-none rounded-xl px-4 py-3 text-[#f4f4f5] text-center font-mono tracking-widest uppercase placeholder:font-sans placeholder:tracking-normal placeholder:text-zinc-500">
+                <button id="btnJoinRoom" class="btn-tap px-5 py-3 rounded-xl bg-[#f4f4f5] hover:bg-zinc-200 text-[#0f0f12] font-semibold whitespace-nowrap">เข้าห้อง</button>
+            </div>
+            <p id="onlineError" class="text-center text-rose-400 text-xs min-h-[16px]"></p>
+        </div>
+
+        <div id="panelLocal" class="hidden space-y-4">
+            <div class="text-center">
+                <h2 class="text-lg sm:text-xl font-bold text-[#f4f4f5]">เล่นเครื่องเดียว</h2>
+                <p class="text-xs sm:text-sm text-zinc-400 mt-1">ผลัดกันเดิน 2 คนบนอุปกรณ์เดียวกัน สีแดงเริ่มก่อน</p>
+            </div>
+            <button id="btnStartLocal" class="btn-tap w-full py-3.5 rounded-xl bg-[#f4f4f5] hover:bg-zinc-200 text-[#0f0f12] font-semibold shadow-md">เริ่มเล่น 2 คน</button>
+        </div>
+    </section>
+
+    <section id="gameView" class="hidden w-full max-w-[560px] flex-col gap-2.5">
+        <div id="roomBar" class="hidden w-full card rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-zinc-400">โค้ด:</span>
+                <span id="roomCodeText" class="font-mono font-bold text-base tracking-widest text-[#f4f4f5]">-----</span>
+                <button id="btnCopyCode" class="btn-tap px-2.5 py-1 rounded-lg bg-[#262632] hover:bg-[#323242] text-xs text-[#f4f4f5]">คัดลอกโค้ด</button>
+                <button id="btnCopyLink" class="btn-tap px-2.5 py-1 rounded-lg bg-[#e11d48]/20 hover:bg-[#e11d48]/30 border border-[#e11d48]/50 text-xs text-rose-200">คัดลอกลิงก์</button>
+            </div>
+            <span id="onlineStatusBadge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300">รอเพื่อน...</span>
+        </div>
+
+        <div class="w-full grid grid-cols-3 gap-2 items-center card rounded-xl p-2.5">
+            <div id="cardRed" class="flex items-center gap-2 p-2 rounded-lg border border-transparent transition-all">
+                <div class="w-6 h-6 rounded-full bg-gradient-to-br from-rose-400 to-[#881337] border border-rose-300 shrink-0"></div>
+                <div class="min-w-0">
+                    <div id="labelRed" class="text-[11px] text-zinc-400 truncate">สีแดง</div>
+                    <div id="countRed" class="text-base font-bold text-rose-400 leading-tight">8</div>
+                </div>
+            </div>
+            <div class="text-center">
+                <div class="text-[10px] text-zinc-500">ตาของ</div>
+                <div id="turnText" class="text-sm font-bold text-rose-400">สีแดง</div>
+                <div id="hintText" class="text-[10px] text-amber-400 h-3"></div>
+            </div>
+            <div id="cardWhite" class="flex items-center justify-end gap-2 p-2 rounded-lg border border-transparent transition-all text-right">
+                <div class="min-w-0">
+                    <div id="labelWhite" class="text-[11px] text-zinc-400 truncate">สีขาว</div>
+                    <div id="countWhite" class="text-base font-bold text-[#f4f4f5] leading-tight">8</div>
+                </div>
+                <div class="w-6 h-6 rounded-full bg-gradient-to-br from-white to-zinc-400 border border-white shrink-0"></div>
+            </div>
+        </div>
+
+        <div id="board" class="board-wrap"></div>
+
+        <div class="w-full grid grid-cols-2 gap-2">
+            <button id="btnResign" class="btn-tap py-2.5 rounded-xl card hover:bg-[#262632] text-zinc-200 text-sm font-medium">ยอมแพ้</button>
+            <button id="btnRestart" class="btn-tap py-2.5 rounded-xl bg-[#e11d48] hover:bg-rose-500 text-[#f4f4f5] text-sm font-semibold shadow-lg shadow-rose-950/40">เริ่มใหม่</button>
+        </div>
+    </section>
+
+    <div id="resultModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="card rounded-2xl p-6 max-w-xs w-full text-center shadow-2xl">
+            <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-[#e11d48]/20 border border-[#e11d48] flex items-center justify-center">
+                <svg class="w-9 h-9 text-yellow-400" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5m14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+                </svg>
+            </div>
+            <h3 id="resultTitle" class="text-2xl font-bold text-[#f4f4f5] mb-1">จบเกม!</h3>
+            <p id="resultSub" class="text-zinc-400 text-sm mb-5"></p>
+            <button id="btnRematch" class="btn-tap w-full py-3 rounded-xl bg-[#e11d48] hover:bg-rose-500 text-[#f4f4f5] font-semibold mb-2">เริ่มใหม่</button>
+            <button id="btnCloseModal" class="btn-tap w-full py-2.5 rounded-xl bg-[#262632] hover:bg-[#323242] text-zinc-200 text-sm">ปิด</button>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-[#262632] border border-zinc-600 text-[#f4f4f5] px-4 py-2 rounded-full text-xs sm:text-sm shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'thai-checkers-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubRoom = null;
+
+        async function initFirebase() {
+            if (!firebaseConfig) return;
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+            currentUser = auth.currentUser;
+            const hashCode = extractHashRoomCode();
+            if (hashCode) {
+                selectTab('online');
+                document.getElementById('inputRoomCode').value = hashCode;
+                joinOnlineRoom(hashCode);
+            }
+        }
+
+        function extractHashRoomCode() {
+            const h = window.location.hash.replace('#', '').trim().toUpperCase();
+            if (h.startsWith('ROOM=')) return h.slice(5, 10);
+            if (/^[A-Z0-9]{5}$/.test(h)) return h;
+            return null;
+        }
+
+        let audioCtx = null;
+        let muted = false;
+
+        function ensureAudio() {
+            if (muted) return null;
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = 'sine', gainVal = 0.08, endFreq = null) {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+            g.gain.setValueAtTime(gainVal, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        function sfxMove() { playTone(260, 0.08, 'triangle', 0.09, 180); }
+        function sfxCapture() { playTone(190, 0.12, 'sawtooth', 0.08, 90); setTimeout(() => playTone(380, 0.09, 'triangle', 0.07, 260), 45); }
+        function sfxKing() { playTone(523, 0.12, 'triangle', 0.08); setTimeout(() => playTone(659, 0.12, 'triangle', 0.08), 85); setTimeout(() => playTone(784, 0.2, 'triangle', 0.09), 170); }
+        function sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, 'triangle', 0.09), i * 110)); }
+
+        const RED = 'r';
+        const WHITE = 'w';
+        let activeTab = 'bot';
+        let mode = 'bot';
+        let botDiff = 'medium';
+        let roomCode = null;
+        let myColor = null;
+        let board = createInitialBoard();
+        let turn = RED;
+        let selected = null;
+        let chainPiece = null;
+        let winner = null;
+        let drawState = false;
+        let noProgressMoves = 0;
+        let botTimer = null;
+
+        const elLobby = document.getElementById('lobbyView');
+        const elGame = document.getElementById('gameView');
+        const elHome = document.getElementById('btnHome');
+        const elBoard = document.getElementById('board');
+        const elRoomBar = document.getElementById('roomBar');
+        const elRoomCode = document.getElementById('roomCodeText');
+        const elOnlineStatus = document.getElementById('onlineStatusBadge');
+        const elOnlineErr = document.getElementById('onlineError');
+        const elTurn = document.getElementById('turnText');
+        const elHint = document.getElementById('hintText');
+        const elCountR = document.getElementById('countRed');
+        const elCountW = document.getElementById('countWhite');
+        const elLabelR = document.getElementById('labelRed');
+        const elLabelW = document.getElementById('labelWhite');
+        const elCardR = document.getElementById('cardRed');
+        const elCardW = document.getElementById('cardWhite');
+        const elResultModal = document.getElementById('resultModal');
+        const elResultTitle = document.getElementById('resultTitle');
+        const elResultSub = document.getElementById('resultSub');
+
+        function createInitialBoard() {
+            const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if ((r + c) % 2 === 1) {
+                        if (r < 2) b[r][c] = { color: WHITE, king: false };
+                        else if (r > 5) b[r][c] = { color: RED, king: false };
+                    }
+                }
+            }
+            return b;
+        }
+
+        function cloneBoard(b) {
+            return b.map(row => row.map(cell => (cell ? { color: cell.color, king: cell.king } : null)));
+        }
+
+        function toast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('opacity-0');
+            setTimeout(() => t.classList.add('opacity-0'), 2000);
+        }
+
+        function copyText(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            toast(successMsg);
+        }
+
+        function getCapturesForPiece(b, r, c) {
+            const p = b[r][c];
+            if (!p) return [];
+            const moves = [];
+            const dirs = p.king
+                ? [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+                : (p.color === RED ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]);
+            for (const [dr, dc] of dirs) {
+                if (!p.king) {
+                    const mr = r + dr, mc = c + dc;
+                    const tr = r + 2 * dr, tc = c + 2 * dc;
+                    if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
+                        if (b[mr][mc] && b[mr][mc].color !== p.color && !b[tr][tc]) {
+                            moves.push({ fr: r, fc: c, r: tr, c: tc, capture: { r: mr, c: mc } });
+                        }
+                    }
+                } else {
+                    let sr = r + dr, sc = c + dc;
+                    let enemy = null;
+                    while (sr >= 0 && sr < 8 && sc >= 0 && sc < 8) {
+                        const cell = b[sr][sc];
+                        if (!cell) {
+                            if (enemy) moves.push({ fr: r, fc: c, r: sr, c: sc, capture: enemy });
+                        } else if (cell.color === p.color) {
+                            break;
+                        } else {
+                            if (enemy) break;
+                            enemy = { r: sr, c: sc };
+                        }
+                        sr += dr;
+                        sc += dc;
+                    }
+                }
+            }
+            return moves;
+        }
+
+        function getSimpleMovesForPiece(b, r, c) {
+            const p = b[r][c];
+            if (!p) return [];
+            const moves = [];
+            const dirs = p.king
+                ? [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+                : (p.color === RED ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]);
+            for (const [dr, dc] of dirs) {
+                if (!p.king) {
+                    const tr = r + dr, tc = c + dc;
+                    if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8 && !b[tr][tc]) {
+                        moves.push({ fr: r, fc: c, r: tr, c: tc, capture: null });
+                    }
+                } else {
+                    let tr = r + dr, tc = c + dc;
+                    while (tr >= 0 && tr < 8 && tc >= 0 && tc < 8 && !b[tr][tc]) {
+                        moves.push({ fr: r, fc: c, r: tr, c: tc, capture: null });
+                        tr += dr;
+                        tc += dc;
+                    }
+                }
+            }
+            return moves;
+        }
+
+        function getAllLegalMoves(b, color, forcedPiece = null) {
+            const caps = [];
+            const simples = [];
+            const list = forcedPiece ? [forcedPiece] : [];
+            if (!forcedPiece) {
+                for (let r = 0; r < 8; r++) {
+                    for (let c = 0; c < 8; c++) {
+                        if (b[r][c] && b[r][c].color === color) list.push({ r, c });
+                    }
+                }
+            }
+            for (const pos of list) {
+                const pc = getCapturesForPiece(b, pos.r, pos.c);
+                if (pc.length) caps.push(...pc);
+                else if (!forcedPiece) simples.push(...getSimpleMovesForPiece(b, pos.r, pos.c));
+            }
+            return caps.length ? caps : simples;
+        }
+
+        function getMandatoryKeys(b, color) {
+            const keys = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (b[r][c] && b[r][c].color === color && getCapturesForPiece(b, r, c).length > 0) {
+                        keys.push(`${r},${c}`);
+                    }
+                }
+            }
+            return keys;
+        }
+
+        function applyMoveToState(b, move) {
+            const nb = cloneBoard(b);
+            const p = nb[move.fr][move.fc];
+            nb[move.fr][move.fc] = null;
+            nb[move.r][move.c] = p;
+            if (move.capture) nb[move.capture.r][move.capture.c] = null;
+            let promoted = false;
+            if (!p.king && ((p.color === RED && move.r === 0) || (p.color === WHITE && move.r === 7))) {
+                p.king = true;
+                promoted = true;
+            }
+            let nextChain = null;
+            if (move.capture && !promoted && p.king) {
+                if (getCapturesForPiece(nb, move.r, move.c).length > 0) {
+                    nextChain = { r: move.r, c: move.c };
+                }
+            }
+            return { board: nb, promoted, nextChain };
+        }
+
+        function evaluateBoard(b) {
+            let score = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = b[r][c];
+                    if (!p) continue;
+                    const base = p.king ? 32 : 10;
+                    const adv = p.king ? 0 : (p.color === WHITE ? r * 1.1 : (7 - r) * 1.1);
+                    const center = (3.5 - Math.abs(3.5 - c)) * 0.4;
+                    const val = base + adv + center;
+                    score += p.color === WHITE ? val : -val;
+                }
+            }
+            return score;
+        }
+
+        function minimax(b, color, depth, alpha, beta, forcedPiece = null) {
+            const moves = getAllLegalMoves(b, color, forcedPiece);
+            if (!moves.length) return color === WHITE ? -9999 : 9999;
+            if (depth <= 0) return evaluateBoard(b);
+
+            if (color === WHITE) {
+                let best = -Infinity;
+                for (const m of moves) {
+                    const res = applyMoveToState(b, m);
+                    const nextColor = res.nextChain ? WHITE : RED;
+                    const nextDepth = res.nextChain ? depth : depth - 1;
+                    const val = minimax(res.board, nextColor, nextDepth, alpha, beta, res.nextChain);
+                    if (val > best) best = val;
+                    if (best > alpha) alpha = best;
+                    if (beta <= alpha) break;
+                }
+                return best;
+            } else {
+                let best = Infinity;
+                for (const m of moves) {
+                    const res = applyMoveToState(b, m);
+                    const nextColor = res.nextChain ? RED : WHITE;
+                    const nextDepth = res.nextChain ? depth : depth - 1;
+                    const val = minimax(res.board, nextColor, nextDepth, alpha, beta, res.nextChain);
+                    if (val < best) best = val;
+                    if (best < beta) beta = best;
+                    if (beta <= alpha) break;
+                }
+                return best;
+            }
+        }
+
+        function pickBotMove() {
+            const moves = getAllLegalMoves(board, WHITE, chainPiece);
+            if (!moves.length) return null;
+            if (botDiff === 'easy') {
+                return moves[Math.floor(Math.random() * moves.length)];
+            }
+            const depth = botDiff === 'medium' ? 2 : 4;
+            let bestVal = -Infinity;
+            let bestMoves = [];
+            for (const m of moves) {
+                const res = applyMoveToState(board, m);
+                const nextColor = res.nextChain ? WHITE : RED;
+                const val = minimax(res.board, nextColor, res.nextChain ? depth : depth - 1, -Infinity, Infinity, res.nextChain);
+                if (val > bestVal) {
+                    bestVal = val;
+                    bestMoves = [m];
+                } else if (Math.abs(val - bestVal) < 0.001) {
+                    bestMoves.push(m);
+                }
+            }
+            return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        }
+
+        function scheduleBotTurn() {
+            if (botTimer) clearTimeout(botTimer);
+            if (mode !== 'bot' || turn !== WHITE || winner || drawState) return;
+            botTimer = setTimeout(() => {
+                const m = pickBotMove();
+                if (m) performMove(m);
+            }, 380);
+        }
+
+        function canUserControl() {
+            if (winner || drawState) return false;
+            if (mode === 'local') return true;
+            if (mode === 'bot') return turn === RED;
+            if (mode === 'online') return myColor === turn;
+            return false;
+        }
+
+        function render() {
+            let countR = 0, countW = 0;
+            board.forEach(row => row.forEach(p => {
+                if (p?.color === RED) countR++;
+                if (p?.color === WHITE) countW++;
+            }));
+            elCountR.textContent = countR;
+            elCountW.textContent = countW;
+
+            elLabelR.textContent = mode === 'bot' ? 'คุณ (แดง)' : (mode === 'online' ? (myColor === RED ? 'คุณ (แดง)' : 'คู่แข่ง (แดง)') : 'สีแดง');
+            elLabelW.textContent = mode === 'bot' ? `บอท (${botDiff === 'easy' ? 'ง่าย' : botDiff === 'medium' ? 'กลาง' : 'โหด'})` : (mode === 'online' ? (myColor === WHITE ? 'คุณ (ขาว)' : 'คู่แข่ง (ขาว)') : 'สีขาว');
+
+            elTurn.textContent = turn === RED ? 'สีแดง' : 'สีขาว';
+            elTurn.className = turn === RED ? 'text-sm font-bold text-rose-400' : 'text-sm font-bold text-[#f4f4f5]';
+            elCardR.className = `flex items-center gap-2 p-2 rounded-lg border transition-all ${turn === RED ? 'border-[#e11d48]/70 bg-[#e11d48]/15' : 'border-transparent opacity-60'}`;
+            elCardW.className = `flex items-center justify-end gap-2 p-2 rounded-lg border transition-all text-right ${turn === WHITE ? 'border-white/50 bg-white/10' : 'border-transparent opacity-60'}`;
+
+            const interactive = canUserControl();
+            const mandatory = interactive ? (chainPiece ? [`${chainPiece.r},${chainPiece.c}`] : getMandatoryKeys(board, turn)) : [];
+            elHint.textContent = mandatory.length > 0 ? 'บังคับกิน!' : '';
+
+            let validMoves = [];
+            if (selected && interactive) {
+                const caps = getCapturesForPiece(board, selected.r, selected.c);
+                validMoves = mandatory.length > 0 ? caps : getSimpleMovesForPiece(board, selected.r, selected.c);
+            }
+
+            elBoard.innerHTML = '';
+            const flip = mode === 'online' && myColor === WHITE;
+
+            for (let i = 0; i < 8; i++) {
+                for (let j = 0; j < 8; j++) {
+                    const r = flip ? 7 - i : i;
+                    const c = flip ? 7 - j : j;
+                    const sq = document.createElement('div');
+                    sq.className = `sq ${(r + c) % 2 === 1 ? 'sq-dark' : 'sq-light'}`;
+
+                    if (selected && selected.r === r && selected.c === c) sq.classList.add('sq-selected');
+
+                    const mv = validMoves.find(m => m.r === r && m.c === c);
+                    if (mv) {
+                        sq.classList.add('sq-target');
+                        if (mv.capture) sq.classList.add('sq-cap');
+                        sq.addEventListener('click', () => performMove(mv));
+                    }
+
+                    const p = board[r][c];
+                    if (p) {
+                        const pe = document.createElement('div');
+                        pe.className = `piece ${p.color === RED ? 'piece-r' : 'piece-w'}`;
+                        if (selected && selected.r === r && selected.c === c) pe.classList.add('piece-selected');
+                        if (interactive && mandatory.includes(`${r},${c}`)) pe.classList.add('piece-force');
+                        if (p.king) {
+                            pe.innerHTML = '<svg class="crown-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5m14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>';
+                        }
+                        pe.addEventListener('click', e => {
+                            e.stopPropagation();
+                            onPieceClick(r, c);
+                        });
+                        sq.appendChild(pe);
+                    }
+                    elBoard.appendChild(sq);
+                }
+            }
+
+            if (winner || drawState) {
+                elResultTitle.textContent = drawState ? 'เสมอ!' : 'จบเกม!';
+                elResultSub.textContent = drawState
+                    ? 'ไม่มีฝ่ายใดชนะในเกมนี้'
+                    : (winner === RED ? 'ฝ่ายสีแดงเป็นฝ่ายชนะ' : 'ฝ่ายสีขาวเป็นฝ่ายชนะ');
+                elResultModal.classList.remove('hidden');
+            } else {
+                elResultModal.classList.add('hidden');
+            }
+        }
+
+        function onPieceClick(r, c) {
+            if (!canUserControl()) return;
+            const p = board[r][c];
+            if (!p || p.color !== turn) return;
+            if (chainPiece && (chainPiece.r !== r || chainPiece.c !== c)) return;
+            const mandatory = getMandatoryKeys(board, turn);
+            if (mandatory.length > 0 && !mandatory.includes(`${r},${c}`)) {
+                toast('บังคับกิน! กรุณาเลือกตัวที่กระพริบ');
+                return;
+            }
+            selected = { r, c };
+            render();
+        }
+
+        async function performMove(move) {
+            const res = applyMoveToState(board, move);
+            board = res.board;
+            if (move.capture) {
+                noProgressMoves = 0;
+                sfxCapture();
+            } else {
+                noProgressMoves++;
+                sfxMove();
+            }
+            if (res.promoted) {
+                noProgressMoves = 0;
+                sfxKing();
+            }
+
+            if (res.nextChain) {
+                chainPiece = res.nextChain;
+                selected = res.nextChain;
+            } else {
+                chainPiece = null;
+                selected = null;
+                turn = turn === RED ? WHITE : RED;
+                const nextMoves = getAllLegalMoves(board, turn);
+                const nextCount = board.flat().filter(x => x?.color === turn).length;
+                if (nextCount === 0 || nextMoves.length === 0) {
+                    winner = turn === RED ? WHITE : RED;
+                    sfxWin();
+                } else if (noProgressMoves >= 60) {
+                    drawState = true;
+                }
+            }
+
+            render();
+            if (mode === 'online' && roomCode) await pushRoomState();
+            if (mode === 'bot' && turn === WHITE && !winner && !drawState) scheduleBotTurn();
+        }
+
+        async function pushRoomState() {
+            if (!db || !currentUser || !roomCode) return;
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+            await updateDoc(ref, {
+                boardJson: JSON.stringify(board),
+                turn,
+                chainPiece: chainPiece ? JSON.stringify(chainPiece) : null,
+                winner: winner || null,
+                drawState,
+                noProgressMoves,
+                updatedAt: Date.now()
+            });
+        }
+
+        function listenRoom(code) {
+            if (unsubRoom) unsubRoom();
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+            unsubRoom = onSnapshot(ref, snap => {
+                if (!snap.exists()) return;
+                const d = snap.data();
+                board = JSON.parse(d.boardJson);
+                turn = d.turn;
+                chainPiece = d.chainPiece ? JSON.parse(d.chainPiece) : null;
+                winner = d.winner || null;
+                drawState = Boolean(d.drawState);
+                noProgressMoves = d.noProgressMoves || 0;
+                if (d.guestUid) {
+                    elOnlineStatus.textContent = myColor === RED ? 'คุณคือ: สีแดง' : 'คุณคือ: สีขาว';
+                    elOnlineStatus.className = myColor === RED
+                        ? 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#e11d48] text-[#f4f4f5]'
+                        : 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#f4f4f5] text-[#0f0f12]';
+                } else {
+                    elOnlineStatus.textContent = 'รอเพื่อนเข้าร่วม...';
+                    elOnlineStatus.className = 'text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                }
+                render();
+            }, () => toast('ซิงก์ข้อมูลไม่สำเร็จ'));
+        }
+
+        function genCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let s = '';
+            for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
+            return s;
+        }
+
+        function openGame() {
+            elLobby.classList.add('hidden');
+            elGame.classList.remove('hidden');
+            elGame.classList.add('flex');
+            elHome.classList.remove('hidden');
+            elRoomBar.classList.toggle('hidden', mode !== 'online');
+            render();
+        }
+
+        function goHome() {
+            if (botTimer) clearTimeout(botTimer);
+            if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+            roomCode = null;
+            myColor = null;
+            elGame.classList.add('hidden');
+            elGame.classList.remove('flex');
+            elLobby.classList.remove('hidden');
+            elHome.classList.add('hidden');
+            elResultModal.classList.add('hidden');
+        }
+
+        function resetGameState() {
+            if (botTimer) clearTimeout(botTimer);
+            board = createInitialBoard();
+            turn = RED;
+            selected = null;
+            chainPiece = null;
+            winner = null;
+            drawState = false;
+            noProgressMoves = 0;
+            render();
+        }
+
+        async function restartGame() {
+            resetGameState();
+            if (mode === 'online' && roomCode) await pushRoomState();
+        }
+
+        async function resignGame() {
+            if (winner || drawState) return;
+            if (mode === 'online') winner = myColor === RED ? WHITE : RED;
+            else if (mode === 'bot') winner = WHITE;
+            else winner = turn === RED ? WHITE : RED;
+            sfxWin();
+            render();
+            if (mode === 'online' && roomCode) await pushRoomState();
+        }
+
+        async function joinOnlineRoom(code) {
+            elOnlineErr.textContent = '';
+            const clean = code.trim().toUpperCase();
+            if (!/^[A-Z0-9]{4,6}$/.test(clean)) {
+                elOnlineErr.textContent = 'กรุณากรอกโค้ดห้องให้ถูกต้อง';
+                return;
+            }
+            if (!db || !currentUser) {
+                elOnlineErr.textContent = 'ระบบออนไลน์ยังไม่พร้อมใช้งาน';
+                return;
+            }
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', clean);
+            const snap = await getDoc(ref);
+            if (!snap.exists()) {
+                elOnlineErr.textContent = 'ไม่พบห้องนี้';
+                return;
+            }
+            const d = snap.data();
+            if (d.hostUid === currentUser.uid) {
+                myColor = RED;
+            } else if (!d.guestUid || d.guestUid === currentUser.uid) {
+                myColor = WHITE;
+                await updateDoc(ref, { guestUid: currentUser.uid });
+            } else {
+                elOnlineErr.textContent = 'ห้องนี้เต็มแล้ว';
+                return;
+            }
+            mode = 'online';
+            roomCode = clean;
+            elRoomCode.textContent = clean;
+            window.location.hash = `room=${clean}`;
+            openGame();
+            listenRoom(clean);
+        }
+
+        function selectTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.mode-tab').forEach(btn => {
+                const active = btn.dataset.mode === tab;
+                btn.className = active
+                    ? 'mode-tab btn-tap py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#e11d48] text-[#f4f4f5]'
+                    : 'mode-tab btn-tap py-2 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:bg-[#252530]';
+            });
+            document.getElementById('panelBot').classList.toggle('hidden', tab !== 'bot');
+            document.getElementById('panelOnline').classList.toggle('hidden', tab !== 'online');
+            document.getElementById('panelLocal').classList.toggle('hidden', tab !== 'local');
+            if (!elGame.classList.contains('hidden') && tab !== mode) goHome();
+        }
+
+        document.querySelectorAll('.mode-tab').forEach(btn => {
+            btn.addEventListener('click', () => selectTab(btn.dataset.mode));
+        });
+
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                botDiff = btn.dataset.diff;
+                document.querySelectorAll('.diff-btn').forEach(b => {
+                    const active = b.dataset.diff === botDiff;
+                    b.className = active
+                        ? 'diff-btn btn-tap py-2.5 rounded-xl border border-[#e11d48] bg-[#e11d48]/20 text-sm font-semibold text-[#f4f4f5]'
+                        : 'diff-btn btn-tap py-2.5 rounded-xl border border-zinc-700 bg-[#14141b] text-sm font-medium text-zinc-200';
+                });
+            });
+        });
+
+        document.getElementById('btnStartBot').addEventListener('click', () => {
+            mode = 'bot';
+            myColor = RED;
+            resetGameState();
+            openGame();
+        });
+
+        document.getElementById('btnStartLocal').addEventListener('click', () => {
+            mode = 'local';
+            myColor = null;
+            resetGameState();
+            openGame();
+        });
+
+        document.getElementById('btnCreateRoom').addEventListener('click', async () => {
+            elOnlineErr.textContent = '';
+            if (!db || !currentUser) {
+                elOnlineErr.textContent = 'ระบบออนไลน์ยังไม่พร้อมใช้งาน';
+                return;
+            }
+            const code = genCode();
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+            await setDoc(ref, {
+                hostUid: currentUser.uid,
+                guestUid: null,
+                boardJson: JSON.stringify(createInitialBoard()),
+                turn: RED,
+                chainPiece: null,
+                winner: null,
+                drawState: false,
+                noProgressMoves: 0,
+                createdAt: Date.now()
+            });
+            mode = 'online';
+            roomCode = code;
+            myColor = RED;
+            elRoomCode.textContent = code;
+            window.location.hash = `room=${code}`;
+            openGame();
+            listenRoom(code);
+        });
+
+        document.getElementById('btnJoinRoom').addEventListener('click', () => {
+            joinOnlineRoom(document.getElementById('inputRoomCode').value);
+        });
+
+        document.getElementById('btnCopyCode').addEventListener('click', () => {
+            if (roomCode) copyText(roomCode, 'คัดลอกโค้ดแล้ว');
+        });
+
+        document.getElementById('btnCopyLink').addEventListener('click', () => {
+            if (!roomCode) return;
+            const url = `${window.location.origin}${window.location.pathname}#room=${roomCode}`;
+            copyText(url, 'คัดลอกลิงก์เชิญแล้ว');
+        });
+
+        document.getElementById('btnResign').addEventListener('click', resignGame);
+        document.getElementById('btnRestart').addEventListener('click', restartGame);
+        document.getElementById('btnRematch').addEventListener('click', restartGame);
+        document.getElementById('btnCloseModal').addEventListener('click', () => elResultModal.classList.add('hidden'));
+        document.getElementById('btnHome').addEventListener('click', goHome);
+
+        document.getElementById('btnMute').addEventListener('click', () => {
+            muted = !muted;
+            document.getElementById('iconSoundOn').classList.toggle('hidden', muted);
+            document.getElementById('iconSoundOff').classList.toggle('hidden', !muted);
+        });
+
+        initFirebase().catch(() => {});
+    </script>
+</body>
+</html>
